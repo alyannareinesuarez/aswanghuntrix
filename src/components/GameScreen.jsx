@@ -1,7 +1,6 @@
 import { useState } from "react";
-import story from "./data/story.json";
 
-export default function GameScreen({ playerName, onQuit }) {
+export default function GameScreen({ story, playerName, onQuit }) {
   const [currentNode, setCurrentNode] = useState("start");
   const [inventory, setInventory] = useState([]);
   const [hp, setHp] = useState(100);
@@ -35,7 +34,7 @@ export default function GameScreen({ playerName, onQuit }) {
     setHp(100);
   };
 
-  // Replace {name} in story text with player’s chosen name
+  // Replace {name} placeholder with player’s chosen name
   const displayedText = node.text.replace("{name}", playerName);
 
   return (
@@ -52,7 +51,7 @@ export default function GameScreen({ playerName, onQuit }) {
           maxWidth: "400px",
           marginInline: "auto",
           borderRadius: "8px",
-          background: "#f8f8f8"
+          background: "#f8f8f8",
         }}
       >
         <p><strong>Player:</strong> {playerName}</p>
