@@ -1,32 +1,54 @@
-import { useRef } from "react";
+import { useState } from "react";
 
-function Name({ onStart }) {
-  const audioRef = useRef(null);
+export default function StartScreen({ onStart }) {
+  const [name, setName] = useState("");
 
   const handleStart = () => {
-    if (audioRef.current) {
-      audioRef.current.volume = 0.3;
-      audioRef.current
-        .play()
-        .then(() => console.log("✅ Music started"))
-        .catch((err) => console.error("❌ Error playing music:", err));
+    if (name.trim() === "") {
+      onStart("Hunter");
+    } else {
+      onStart(name.trim());
     }
-    onStart(); // move to game
   };
 
   return (
-    <div style={{ padding: "20px" }}>
-      <h2>Enter your name</h2>
-      <input type="text" placeholder="Your name..." id="playerName" />
-      <button onClick={handleStart}>Start Game</button>
-
-      {/* Background music element */}
-      <audio ref={audioRef} loop>
-         <source src="/Horror.mp3" type="audio/mpeg" />
-      </audio>
-
+    <div style={{ textAlign: "center", marginTop: "70px" }}>
+      <h1 style={{ color: "#e5bdbd", fontSize: 44 }}>🌙 Aswang Hunters</h1>
+      <p style={{ color: "#c77" }}>Enter your name:</p>
+      <input
+        type="text"
+        value={name}
+        placeholder="Your name"
+        onChange={(e) => setName(e.target.value)}
+        style={{
+          width: "100%",
+          maxWidth: 700,
+          padding: 20,
+          borderRadius: 8,
+          border: "1px solid #7b0d0d",
+          background: "#111",
+          color: "#eee",
+          fontSize: 16,
+        }}
+      />
+      <br />
+      <button
+        onClick={handleStart}
+        style={{
+          marginTop: 20,
+          width: "100%",
+          maxWidth: 700,
+          padding: 14,
+          borderRadius: 8,
+          background: "#7b0d0d",
+          color: "#fff",
+          fontWeight: 700,
+          border: "none",
+          cursor: "pointer",
+        }}
+      >
+        Start Game
+      </button>
     </div>
   );
 }
-
-export default Name;

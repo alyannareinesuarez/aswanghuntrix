@@ -1,100 +1,102 @@
-import { useState } from "react";
+import React, { useEffect } from "react";
 
-export default function GameScreen({ story, playerName, onQuit }) {
-  const [currentNode, setCurrentNode] = useState("start");
-  const [inventory, setInventory] = useState([]);
-  const [hp, setHp] = useState(100);
+export default function GameScreen({
+  story,
+  playerName,
+  currentNode,
+  setCurrentNode,
+  inventory,
+  setInventory,
+  hp,
+  setHp,
+  onQuit,
+  onSave,
+}) {
+  const node = story[currentNode] ?? { text: "Unknown node", choices: [] };
 
-  const node = story[currentNode];
+  useEffect(() => {
+    // If hp falls to 0 or below, jump to gameOver node if exists
+    if (hp <= 0 && story["gameOver_hp"]) {
+      setCurrentNode("gameOver_hp");
+    }
+  }, [hp, setCurrentNode, story]);
 
   const handleChoice = (choice) => {
-    const nextNodeKey = choice.to;
-    const nextNode = story[nextNodeKey];
+    const nextKey = choice.to;
+    const nextNode = story[nextKey];
+    if (!nextNode) return;
 
+    // apply nextNode onArrive effects (your JSON uses onArrive)
     if (nextNode.onArrive) {
       if (nextNode.onArrive.addItem) {
-        setInventory((prev) => [...new Set([...prev, nextNode.onArrive.addItem])]);
+        setInventory((prev) => {
+          const s = new Set(prev);
+          s.add(nextNode.onArrive.addItem);
+          return Array.from(s);
+        });
       }
       if (nextNode.onArrive.takeDamage) {
         setHp((prev) => prev - nextNode.onArrive.takeDamage);
       }
     }
 
-    if (hp <= 0) {
-      setCurrentNode("gameOver_hp");
-      return;
-    }
-
-    setCurrentNode(nextNodeKey);
+    setCurrentNode(nextKey);
   };
 
-  const restart = () => {
-    setCurrentNode("start");
-    setInventory([]);
-    setHp(100);
-  };
-
-  // Replace {name} placeholder with player’s chosen name
-  const displayedText = node.text.replace("{name}", playerName);
+  const displayText = (node.text || "").replace("{name}", playerName || "");
 
   return (
-    <div style={{ padding: "20px", fontFamily: "serif" }}>
-      <h1>🌙 Aswang Hunters</h1>
+    <div style={{ maxWidth: 900, margin: "0 auto", padding: 20, color: "#f2cfcf" }}>
+      <h1 style={{ textAlign: "center" }}>🌙 Aswang Hunters</h1>
 
-      {/* Player Status Bar */}
-      <div
-        style={{
-          border: "2px solid black",
-          padding: "10px",
-          marginBottom: "20px",
-          textAlign: "left",
-          maxWidth: "400px",
-          marginInline: "auto",
-          borderRadius: "8px",
-          background: "#f8f8f8",
-        }}
-      >
-        <p><strong>Player:</strong> {playerName}</p>
-        <p><strong>HP:</strong> {hp}</p>
-        <p><strong>Inventory:</strong> {inventory.join(", ") || "None"}</p>
+      <div style={{ background: "rgba(0,0,0,0.6)", color: "#fff", border: "2px solid #600", padding: 12, borderRadius: 8, marginBottom: 18 }}>
+        <div><strong>Player:</strong> {playerName}</div>
+        <div><strong>HP:</strong> {hp}</div>
+        <div><strong>Inventory:</strong> {inventory.length ? inventory.join(", ") : "None"}</div>
+
+        {/* Save button calls parent onSave which writes current parent state to localStorage */}
+      
       </div>
 
-      {/* Story Text */}
-      <div style={{ margin: "20px 0" }}>
-        <p>{displayedText}</p>
-      </div>
+      <div style={{ marginBottom: 20 }}>{displayText}</div>
 
-      {/* Choices or Endings */}
-      {node.isEnding ? (
-        <>
-          <button onClick={restart} style={{ marginRight: "10px" }}>
-            Restart Game
-          </button>
-          <button onClick={onQuit}>Back to Title</button>
-        </>
+      {/* Choices */}
+      {node.choices && node.choices.length ? (
+        node.choices
+          .filter((choice) => {
+            if (choice.requires && !inventory.includes(choice.requires)) return false;
+            if (choice.hideIf && inventory.includes(choice.hideIf)) return false;
+            return true;
+          })
+          .map((choice, idx) => (
+            <button
+              key={idx}
+              onClick={() => handleChoice(choice)}
+              style={{
+                display: "block",
+                width: "100%",
+                marginBottom: 12,
+                padding: "14px 18px",
+                background: "#7b0d0d",
+                color: "#fff",
+                border: "none",
+                borderRadius: 8,
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              {choice.text}
+            </button>
+          ))
       ) : (
-        <div>
-          {node.choices
-            .filter((choice) => {
-              if (choice.requires && !inventory.includes(choice.requires)) {
-                return false;
-              }
-              if (choice.hideIf && inventory.includes(choice.hideIf)) {
-                return false;
-              }
-              return true;
-            })
-            .map((choice, idx) => (
-              <button
-                key={idx}
-                onClick={() => handleChoice(choice)}
-                style={{ display: "block", margin: "10px auto", padding: "10px 15px" }}
-              >
-                {choice.text}
-              </button>
-            ))}
-        </div>
+        <div>No choices.</div>
       )}
+
+      <div style={{ marginTop: 18 }}>
+        <button onClick={onQuit} style={{ padding: "10px 14px", borderRadius: 8, background: "#333", color: "#fff", border: "none", cursor: "pointer" }}>
+          Exit to Title
+        </button>
+      </div>
     </div>
   );
 }
